@@ -1,0 +1,135 @@
+package id.kotobacatch.data
+
+import android.database.DatabaseUtils
+
+class DictRepository(private val helper: KotobaDatabase) {
+
+    fun count(): Long =
+        DatabaseUtils.queryNumEntries(helper.readableDatabase, "dict_entry")
+
+    /** Cek cepat apakah teks ada sebagai kanji atau kana di kamus (untuk segmentasi). */
+    fun hasEntry(text: String): Boolean {
+        val hira = JaText.toHiragana(text)
+        helper.readableDatabase.rawQuery(
+            "SELECT 1 FROM dict_entry WHERE term = ? OR reading = ? LIMIT 1",
+            arrayOf(text, hira)
+        ).use { return it.moveToFirst() }
+    }
+
+    /**
+     * Pencarian yang menerima tiga bentuk:
+     * - kanji atau kana (mis. 行く, いく)
+     * - romaji (mis. iku, konnichiha), dikonversi ke hiragana
+     * - arti dalam bahasa Indonesia atau Inggris (mis. pergi), dicari di glosses
+     *
+     * Baris dengan sequence yang sama digabung menjadi satu kata, dan semua artinya dikumpulkan.
+     */
+    fun lookup(query: String, limit: Int = 40): List<DictWord> {
+        val q = JaText.normalize(query)
+        if (q.isEmpty()) return emptyList()
+
+        // Urutan baris menentukan urutan hasil (grup pertama muncul paling atas)
+        val rows = mutableListOf<DictEntry>()
+        val digits = q.all { it.isDigit() }
+        val latin = q.any { it.isLetter() && it.code < 128 }
+        if (digits) {
+            // Nomor indeks entri kamus, dicari langsung
+            val number = q.toLongOrNull()
+            if (number != null) rows += searchSequence(number)
+        } else if (latin) {
+            // Huruf latin: arti (Indonesia/Inggris) didahulukan, lalu romaji sebagai kana
+            rows += searchGloss(q, limit * 10)
+            val kana = RomajiConverter.toHiragana(q)
+            if (kana.isNotEmpty() && kana != q) rows += searchRows(kana, limit * 10)
+            rows += searchRows(q, limit * 10)
+        } else {
+            rows += searchRows(q, limit * 10)
+        }
+
+        val bySeq = LinkedHashMap<Long, MutableList<DictEntry>>()
+        for (row in rows) {
+            bySeq.getOrPut(row.sequence) { mutableListOf() }.add(row)
+        }
+        return bySeq.values.take(limit).map { group ->
+            val first = group.first()
+            DictWord(
+                sequence = first.sequence,
+                term = first.term,
+                reading = first.reading,
+                tags = group.map { it.tags }.filter { it.isNotBlank() }.distinct().joinToString(" "),
+                popularity = group.maxOf { it.popularity },
+                senses = group.flatMap { it.glosses }.map { it.trim() }
+                    .filter { it.isNotEmpty() }.distinct()
+            )
+        }
+    }
+
+    private fun searchRows(query: String, limit: Int): List<DictEntry> {
+        val q = JaText.normalize(query)
+        if (q.isEmpty()) return emptyList()
+        val hira = JaText.toHiragana(q)
+        val exact = listOf(q, hira)
+
+        val sql = """
+            SELECT id, sequence, term, reading, def_tags, popularity, glosses
+            FROM dict_entry
+            WHERE term IN (?,?) OR reading IN (?,?) OR term LIKE ? OR reading LIKE ?
+            ORDER BY CASE WHEN term IN (?,?) OR reading IN (?,?) THEN 0 ELSE 1 END,
+                     popularity DESC
+            LIMIT ?
+        """.trimIndent()
+
+        val args = exact + exact + listOf("$q%", "$hira%") + exact + exact + listOf(limit.toString())
+        return readRows(sql, args.toTypedArray())
+    }
+
+    /**
+     * Pencarian arti lewat indeks FTS4. Cocok per kata, kata terakhir boleh berupa awalan
+     * (mis. "makan" menemukan "makanan", tetapi "pergi" tidak menemukan "bepergian").
+     */
+    private fun searchGloss(query: String, limit: Int): List<DictEntry> {
+        // Hanya huruf dan angka yang diteruskan, supaya sintaks MATCH tidak bisa rusak.
+        val words = query.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return emptyList()
+        val match = "\"" + words.joinToString(" ") + "*\""
+        val sql = """
+            SELECT id, sequence, term, reading, def_tags, popularity, glosses
+            FROM dict_entry
+            WHERE id IN (SELECT docid FROM dict_gloss_fts WHERE dict_gloss_fts MATCH ?)
+            ORDER BY popularity DESC
+            LIMIT ?
+        """.trimIndent()
+        return readRows(sql, arrayOf(match, limit.toString()))
+    }
+
+    /** Nomor indeks (sequence JMdict) persis seperti yang tertulis di kartu kata. */
+    private fun searchSequence(sequence: Long): List<DictEntry> {
+        val sql = """
+            SELECT id, sequence, term, reading, def_tags, popularity, glosses
+            FROM dict_entry
+            WHERE sequence = ?
+            ORDER BY popularity DESC
+        """.trimIndent()
+        return readRows(sql, arrayOf(sequence.toString()))
+    }
+
+    private fun readRows(sql: String, args: Array<String>): List<DictEntry> {
+        val result = mutableListOf<DictEntry>()
+        helper.readableDatabase.rawQuery(sql, args).use { c ->
+            while (c.moveToNext()) {
+                result.add(
+                    DictEntry(
+                        id = c.getLong(0),
+                        sequence = c.getLong(1),
+                        term = c.getString(2),
+                        reading = c.getString(3),
+                        tags = c.getString(4),
+                        popularity = c.getInt(5),
+                        glosses = c.getString(6).split(JMdictImporter.SEP)
+                    )
+                )
+            }
+        }
+        return result
+    }
+}
