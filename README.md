@@ -100,7 +100,7 @@ After onboarding, open the **Capture** tab, grant the overlay and notification p
 
 ## Setting up the dictionary
 
-Kotoba Catch does not bundle dictionary data. Import it yourself:
+The dictionary files are attached to each [GitHub Release](../../releases) as `jmdict_id.zip` (Indonesian meanings) and `jmdict_en.zip` (English meanings). Download one and import it yourself:
 
 1. Obtain the JMdict data in **Yomitan** format (the `term_bank_*.json` files).
 2. Copy the folder to your phone. The app expects a folder named `jmdict`.
@@ -174,7 +174,7 @@ app/src/main/java/id/kotobacatch/
 
 ## Credits and license
 
-- Dictionary data: **JMdict**, © Electronic Dictionary Research and Development Group (EDRDG), used under the [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. Kotoba Catch does not distribute the data.
+- Dictionary data: **JMdict**, © Electronic Dictionary Research and Development Group (EDRDG), used under the [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. The dictionary files attached to releases are redistributed under the same license. Keep this attribution with any copy you share.
 - Text recognition: [Google ML Kit](https://developers.google.com/ml-kit).
 - Flashcards: [AnkiDroid](https://github.com/ankidroid/Anki-Android).
 

@@ -1,0 +1,103 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  debug:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: |
+          SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          NAME="KotobaCatch-debug-${GITHUB_REF_NAME:-manual}-${GITHUB_SHA::7}.apk"
+          cp "$SRC" "$NAME"
+          echo "APK_FILE=$NAME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotobacatch-debug-apk
+          path: ${{ env.APK_FILE }}
+
+  release:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Release harus ditandatangani dengan keystore asli. Job ini gagal jika secret belum lengkap.
+      - name: Check signing secrets
+        env:
+          KOTOBACATCH_KEYSTORE_BASE64: ${{ secrets.KOTOBACATCH_KEYSTORE_BASE64 }}
+          KOTOBACATCH_STORE_PASSWORD: ${{ secrets.KOTOBACATCH_STORE_PASSWORD }}
+          KOTOBACATCH_KEY_ALIAS: ${{ secrets.KOTOBACATCH_KEY_ALIAS }}
+          KOTOBACATCH_KEY_PASSWORD: ${{ secrets.KOTOBACATCH_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KOTOBACATCH_KEYSTORE_BASE64" ] || [ -z "$KOTOBACATCH_STORE_PASSWORD" ] || [ -z "$KOTOBACATCH_KEY_ALIAS" ] || [ -z "$KOTOBACATCH_KEY_PASSWORD" ]; then
+            echo "::error::Release needs KOTOBACATCH_KEYSTORE_BASE64, KOTOBACATCH_STORE_PASSWORD, KOTOBACATCH_KEY_ALIAS and KOTOBACATCH_KEY_PASSWORD secrets."
+            exit 1
+          fi
+
+      - name: Build release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Sign and rename APK
+        env:
+          KOTOBACATCH_KEYSTORE_BASE64: ${{ secrets.KOTOBACATCH_KEYSTORE_BASE64 }}
+          KOTOBACATCH_STORE_PASSWORD: ${{ secrets.KOTOBACATCH_STORE_PASSWORD }}
+          KOTOBACATCH_KEY_ALIAS: ${{ secrets.KOTOBACATCH_KEY_ALIAS }}
+          KOTOBACATCH_KEY_PASSWORD: ${{ secrets.KOTOBACATCH_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          UNSIGNED=$(ls app/build/outputs/apk/release/*-unsigned.apk | head -n 1)
+          echo "$KOTOBACATCH_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          NAME="KotobaCatch-${GITHUB_REF_NAME:-manual}-${GITHUB_SHA::7}.apk"
+          "$BT/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.jks" \
+            --ks-key-alias "$KOTOBACATCH_KEY_ALIAS" \
+            --ks-pass env:KOTOBACATCH_STORE_PASSWORD \
+            --key-pass env:KOTOBACATCH_KEY_PASSWORD \
+            --out "$NAME" \
+            "$RUNNER_TEMP/aligned.apk"
+          rm -f "$RUNNER_TEMP/release.jks"
+          echo "APK_FILE=$NAME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kotobacatch-release-apk
+          path: ${{ env.APK_FILE }}
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.APK_FILE }}
+          generate_release_notes: true
