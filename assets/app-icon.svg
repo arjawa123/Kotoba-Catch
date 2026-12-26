@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ikon Kotoba Catch: latar merah cap hanko, bingkai pemindai dengan dua baris teks.
+     Koordinat sama dengan ic_launcher_foreground (viewBox 108 untuk area ikon adaptif). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <rect width="108" height="108" fill="#B3302A"/>
+  <path d="M36,46 V36 H46 M62,36 H72 V46 M72,62 V72 H62 M46,72 H36 V62"
+        fill="none" stroke="#F3F0E7" stroke-width="4" stroke-linejoin="miter" stroke-linecap="square"/>
+  <path d="M45,52 H63 M45,60 H57"
+        fill="none" stroke="#F3F0E7" stroke-width="3" stroke-linecap="square"/>
+</svg>
