@@ -21,10 +21,13 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Dipakai karena repo belum punya gradlew. Versi ini cocok dengan AGP 8.5 sampai 8.7.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Build debug APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: Rename APK
         run: |
@@ -49,6 +52,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       # Release harus ditandatangani dengan keystore asli. Job ini gagal jika secret belum lengkap.
       - name: Check signing secrets
         env:
@@ -63,9 +70,7 @@ jobs:
           fi
 
       - name: Build release APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon
 
       - name: Sign and rename APK
         env:
