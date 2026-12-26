@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import id.kotobacatch.data.DictLang
 import java.util.Locale
 
 enum class LangMode { AUTO, EN, ID }
@@ -48,5 +49,6 @@ class KotobaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Lang.init(this)
+        DictLang.init(this)
     }
 }

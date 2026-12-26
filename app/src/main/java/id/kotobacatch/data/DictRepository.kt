@@ -1,18 +1,23 @@
 package id.kotobacatch.data
 
-import android.database.DatabaseUtils
-
 class DictRepository(private val helper: KotobaDatabase) {
 
-    fun count(): Long =
-        DatabaseUtils.queryNumEntries(helper.readableDatabase, "dict_entry")
+    /** Jumlah baris kamus untuk bahasa tertentu. */
+    fun countFor(lang: String): Long =
+        helper.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM dict_entry WHERE lang = ?",
+            arrayOf(lang)
+        ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+
+    /** Jumlah baris kamus untuk bahasa yang sedang aktif. */
+    fun count(): Long = countFor(DictLang.active)
 
     /** Cek cepat apakah teks ada sebagai kanji atau kana di kamus (untuk segmentasi). */
     fun hasEntry(text: String): Boolean {
         val hira = JaText.toHiragana(text)
         helper.readableDatabase.rawQuery(
-            "SELECT 1 FROM dict_entry WHERE term = ? OR reading = ? LIMIT 1",
-            arrayOf(text, hira)
+            "SELECT 1 FROM dict_entry WHERE lang = ? AND (term = ? OR reading = ?) LIMIT 1",
+            arrayOf(DictLang.active, text, hira)
         ).use { return it.moveToFirst() }
     }
 
@@ -20,7 +25,7 @@ class DictRepository(private val helper: KotobaDatabase) {
      * Pencarian yang menerima tiga bentuk:
      * - kanji atau kana (mis. 行く, いく)
      * - romaji (mis. iku, konnichiha), dikonversi ke hiragana
-     * - arti dalam bahasa Indonesia atau Inggris (mis. pergi), dicari di glosses
+     * - arti dalam bahasa kamus aktif (mis. pergi, go)
      *
      * Baris dengan sequence yang sama digabung menjadi satu kata, dan semua artinya dikumpulkan.
      */
@@ -37,7 +42,7 @@ class DictRepository(private val helper: KotobaDatabase) {
             val number = q.toLongOrNull()
             if (number != null) rows += searchSequence(number)
         } else if (latin) {
-            // Huruf latin: arti (Indonesia/Inggris) didahulukan, lalu romaji sebagai kana
+            // Huruf latin: arti didahulukan, lalu romaji sebagai kana
             rows += searchGloss(q, limit * 10)
             val kana = RomajiConverter.toHiragana(q)
             if (kana.isNotEmpty() && kana != q) rows += searchRows(kana, limit * 10)
@@ -73,13 +78,14 @@ class DictRepository(private val helper: KotobaDatabase) {
         val sql = """
             SELECT id, sequence, term, reading, def_tags, popularity, glosses
             FROM dict_entry
-            WHERE term IN (?,?) OR reading IN (?,?) OR term LIKE ? OR reading LIKE ?
+            WHERE lang = ? AND (term IN (?,?) OR reading IN (?,?) OR term LIKE ? OR reading LIKE ?)
             ORDER BY CASE WHEN term IN (?,?) OR reading IN (?,?) THEN 0 ELSE 1 END,
                      popularity DESC
             LIMIT ?
         """.trimIndent()
 
-        val args = exact + exact + listOf("$q%", "$hira%") + exact + exact + listOf(limit.toString())
+        val args = listOf(DictLang.active) + exact + exact + listOf("$q%", "$hira%") +
+            exact + exact + listOf(limit.toString())
         return readRows(sql, args.toTypedArray())
     }
 
@@ -95,11 +101,11 @@ class DictRepository(private val helper: KotobaDatabase) {
         val sql = """
             SELECT id, sequence, term, reading, def_tags, popularity, glosses
             FROM dict_entry
-            WHERE id IN (SELECT docid FROM dict_gloss_fts WHERE dict_gloss_fts MATCH ?)
+            WHERE lang = ? AND id IN (SELECT docid FROM dict_gloss_fts WHERE dict_gloss_fts MATCH ?)
             ORDER BY popularity DESC
             LIMIT ?
         """.trimIndent()
-        return readRows(sql, arrayOf(match, limit.toString()))
+        return readRows(sql, arrayOf(DictLang.active, match, limit.toString()))
     }
 
     /** Nomor indeks (sequence JMdict) persis seperti yang tertulis di kartu kata. */
@@ -107,10 +113,10 @@ class DictRepository(private val helper: KotobaDatabase) {
         val sql = """
             SELECT id, sequence, term, reading, def_tags, popularity, glosses
             FROM dict_entry
-            WHERE sequence = ?
+            WHERE lang = ? AND sequence = ?
             ORDER BY popularity DESC
         """.trimIndent()
-        return readRows(sql, arrayOf(sequence.toString()))
+        return readRows(sql, arrayOf(DictLang.active, sequence.toString()))
     }
 
     private fun readRows(sql: String, args: Array<String>): List<DictEntry> {

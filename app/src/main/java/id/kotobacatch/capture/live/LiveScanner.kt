@@ -186,7 +186,7 @@ class LiveScanner(
             overlay.setWords(tokens)
             found = tokens
             CaptureBus.setLastText(page.text)
-            CaptureBus.setStatus("${tokens.size} kotoba di layar.")
+            CaptureBus.setStatus(tr("${tokens.size} kotoba on screen.", "${tokens.size} kotoba di layar."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -202,7 +202,7 @@ class CaptureService : Service() {
     }
 
     private suspend fun handleCapture() {
-        CaptureBus.setStatus("Menangkap layar...")
+        CaptureBus.setStatus(tr("Capturing screen...", "Menangkap layar..."))
         try {
             // Beri waktu FAB hilang dari layar sebelum frame diambil
             delay(FAB_SETTLE_MS)
@@ -240,7 +240,7 @@ class CaptureService : Service() {
                     Intent(this, CaptureResultActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 )
-                CaptureBus.setStatus("${tokens.size} kotoba ditemukan.")
+                CaptureBus.setStatus(tr("${tokens.size} kotoba found.", "${tokens.size} kotoba ditemukan."))
             } finally {
                 if (!handedOver) frame.recycle()
             }
@@ -331,7 +331,7 @@ class CaptureService : Service() {
             .setContentTitle(tr("Kotoba Catch active", "Kotoba Catch aktif"))
             .setContentText(tr("Tap 拾 to capture kotoba from the screen.", "Tap 拾 untuk menangkap kotoba dari layar."))
             .setOngoing(true)
-            .addAction(0, "Hentikan", stopIntent)
+            .addAction(0, tr("Stop", "Hentikan"), stopIntent)
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

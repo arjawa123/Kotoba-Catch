@@ -123,14 +123,14 @@ private fun PermissionCard(
 ) {
     val context = LocalContext.current
     InkCard {
-        SectionLabel("許", "Perlu izin")
+        SectionLabel("許", tr("Permissions needed", "Perlu izin"))
         Text(
             tr("Overlay: ${if (canOverlay) "allowed" else "not allowed"}", "Overlay: ${if (canOverlay) "sudah diizinkan" else "belum diizinkan"}"),
             style = MaterialTheme.typography.bodyMedium
         )
         if (!canOverlay) {
             InkButton(
-                text = "Buka pengaturan overlay",
+                text = tr("Open overlay settings", "Buka pengaturan overlay"),
                 onClick = {
                     context.startActivity(
                         Intent(
@@ -150,7 +150,7 @@ private fun PermissionCard(
             )
             if (!canNotify) {
                 InkButton(
-                    text = "Izinkan notifikasi",
+                    text = tr("Allow notifications", "Izinkan notifikasi"),
                     onClick = onRequestNotify,
                     modifier = Modifier.fillMaxWidth(),
                     style = InkStyle.SECONDARY
@@ -204,7 +204,7 @@ private fun SessionCard(running: Boolean, status: String, canOverlay: Boolean) {
             )
             if (!canOverlay) {
                 Text(
-                    "Izinkan overlay dulu di kartu Perlu izin.",
+                    tr("Allow overlay first in the Permissions card.", "Izinkan overlay dulu di kartu Perlu izin."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
