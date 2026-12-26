@@ -12,9 +12,10 @@ import android.database.sqlite.SQLiteOpenHelper
  * Versi 2: anki_sent (catatan yang sudah pernah dikirim ke Anki, untuk dedupe)
  * Versi 3: dict_gloss_fts (indeks FTS4 untuk pencarian arti)
  * Versi 4: anki_sent.anki_note_id (id note di AnkiDroid, untuk cek catatan yang sudah dihapus)
+ * Versi 5: dict_entry.lang (kamus Indonesia dan English bisa terpasang bersamaan)
  */
 class KotobaDatabase(context: Context) :
-    SQLiteOpenHelper(context, "kotoba.db", null, 4) {
+    SQLiteOpenHelper(context, "kotoba.db", null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         createDictionary(db)
@@ -24,6 +25,11 @@ class KotobaDatabase(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Kamus lama hanya berisi bahasa Indonesia, jadi semua barisnya diberi lang = 'id'
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE dict_entry ADD COLUMN lang TEXT NOT NULL DEFAULT 'id'")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_dict_lang ON dict_entry(lang)")
+        }
         if (oldVersion < 2) createAnkiSent(db)
         // Versi 2-3 sudah punya anki_sent tanpa kolom id; versi di bawah 2 dibuat di atas dengan kolom ini
         if (oldVersion in 2..3) db.execSQL("ALTER TABLE anki_sent ADD COLUMN anki_note_id INTEGER")
@@ -61,13 +67,15 @@ class KotobaDatabase(context: Context) :
                 rule_ids   TEXT NOT NULL DEFAULT '',
                 popularity INTEGER NOT NULL DEFAULT 0,
                 glosses    TEXT NOT NULL,
-                term_tags  TEXT NOT NULL DEFAULT ''
+                term_tags  TEXT NOT NULL DEFAULT '',
+                lang       TEXT NOT NULL DEFAULT 'id'
             )
             """.trimIndent()
         )
         db.execSQL("CREATE INDEX idx_dict_term ON dict_entry(term)")
         db.execSQL("CREATE INDEX idx_dict_reading ON dict_entry(reading)")
         db.execSQL("CREATE INDEX idx_dict_seq ON dict_entry(sequence)")
+        db.execSQL("CREATE INDEX idx_dict_lang ON dict_entry(lang)")
     }
 
     private fun createQueue(db: SQLiteDatabase) {

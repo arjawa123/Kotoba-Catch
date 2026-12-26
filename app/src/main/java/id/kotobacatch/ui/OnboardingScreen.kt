@@ -49,8 +49,8 @@ private fun steps() = listOf(
         "Tangkap kata Jepang dari layar, cari artinya, lalu simpan untuk dihafal. Pilih dulu bahasa dan tampilan yang nyaman."
     )),
     Step("引", tr("Install the dictionary", "Pasang kamus"), tr(
-        "Required to recognize words. Pick the jmdict folder on your phone. The import keeps running while you continue.",
-        "Wajib agar kata bisa dikenali. Pilih folder jmdict di HP. Impor tetap berjalan sambil kamu lanjut."
+        "Required to recognize words. Download a dictionary below, or pick a folder you already have on your phone. The import keeps running while you continue.",
+        "Wajib agar kata bisa dikenali. Unduh kamus di bawah, atau pilih folder kamus yang sudah ada di HP. Impor tetap berjalan sambil kamu lanjut."
     )),
     Step("暗", tr("Connect Anki", "Hubungkan Anki"), tr(
         "Optional. Skip this if you don't use AnkiDroid; you can set it up later in Settings.",
