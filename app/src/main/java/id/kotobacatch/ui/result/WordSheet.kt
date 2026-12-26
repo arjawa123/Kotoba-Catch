@@ -101,9 +101,9 @@ fun WordPopup(db: KotobaDatabase, token: Token, anchor: Rect, onDismiss: () -> U
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         message = if (granted) {
-            "Izin AnkiDroid diberikan. Tekan Add to Anki lagi."
+            tr("AnkiDroid permission granted. Tap Add to Anki again.", "Izin AnkiDroid diberikan. Tekan Add to Anki lagi.")
         } else {
-            "Izin AnkiDroid ditolak."
+            tr("AnkiDroid permission denied.", "Izin AnkiDroid ditolak.")
         }
     }
 

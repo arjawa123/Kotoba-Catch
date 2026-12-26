@@ -1,5 +1,7 @@
 package id.kotobacatch.capture
 
+import id.kotobacatch.i18n.tr
+
 import android.app.Activity
 import android.content.Intent
 import android.media.projection.MediaProjectionConfig
@@ -27,7 +29,7 @@ class CaptureConsentActivity : ComponentActivity() {
                 .putExtra(CaptureService.EXTRA_DATA, result.data)
             startForegroundService(intent)
         } else {
-            CaptureBus.setStatus("Izin layar dibatalkan.")
+            CaptureBus.setStatus(tr("Screen permission cancelled.", "Izin layar dibatalkan."))
         }
         finish()
     }

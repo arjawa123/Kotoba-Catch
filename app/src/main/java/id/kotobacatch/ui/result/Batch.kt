@@ -71,7 +71,7 @@ suspend fun sendOneToAnki(
     if (!anki.isInstalled()) {
         tr("AnkiDroid is not installed.", "AnkiDroid belum terpasang.")
     } else if (!anki.hasPermission()) {
-        "Izinkan akses AnkiDroid di tab Setting dulu."
+        tr("Allow AnkiDroid access in the Settings tab first.", "Izinkan akses AnkiDroid di tab Setting dulu.")
     } else {
         runCatching {
             val r = anki.sendUnique(db, listOf(AnkiNote(term, reading, meaning, sentence, "Kamus")))
