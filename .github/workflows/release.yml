@@ -32,7 +32,8 @@ jobs:
       - name: Rename APK
         run: |
           SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
-          NAME="KotobaCatch-debug-${GITHUB_REF_NAME:-manual}-${GITHUB_SHA::7}.apk"
+          SAFE_REF="$(echo "${GITHUB_REF_NAME:-manual}" | tr '/' '-')"
+          NAME="KotobaCatch-debug-${SAFE_REF}-${GITHUB_SHA::7}.apk"
           cp "$SRC" "$NAME"
           echo "APK_FILE=$NAME" >> "$GITHUB_ENV"
 
@@ -84,7 +85,8 @@ jobs:
           echo "$KOTOBACATCH_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
-          NAME="KotobaCatch-${GITHUB_REF_NAME:-manual}-${GITHUB_SHA::7}.apk"
+          SAFE_REF="$(echo "${GITHUB_REF_NAME:-manual}" | tr '/' '-')"
+          NAME="KotobaCatch-${SAFE_REF}-${GITHUB_SHA::7}.apk"
           "$BT/apksigner" sign \
             --ks "$RUNNER_TEMP/release.jks" \
             --ks-key-alias "$KOTOBACATCH_KEY_ALIAS" \
