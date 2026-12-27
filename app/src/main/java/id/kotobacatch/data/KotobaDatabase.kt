@@ -13,15 +13,17 @@ import android.database.sqlite.SQLiteOpenHelper
  * Versi 3: dict_gloss_fts (indeks FTS4 untuk pencarian arti)
  * Versi 4: anki_sent.anki_note_id (id note di AnkiDroid, untuk cek catatan yang sudah dihapus)
  * Versi 5: dict_entry.lang (kamus Indonesia dan English bisa terpasang bersamaan)
+ * Versi 6: indeks (lang, term) dan (lang, reading) supaya cek kata saat scanning tetap cepat
  */
 class KotobaDatabase(context: Context) :
-    SQLiteOpenHelper(context, "kotoba.db", null, 5) {
+    SQLiteOpenHelper(context, "kotoba.db", null, 6) {
 
     override fun onCreate(db: SQLiteDatabase) {
         createDictionary(db)
         createQueue(db)
         createAnkiSent(db)
         createGlossIndex(db)
+        createLangIndexes(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -37,6 +39,16 @@ class KotobaDatabase(context: Context) :
             createGlossIndex(db)
             rebuildGlossIndex(db) // kamus yang sudah diimpor ikut terindeks
         }
+        if (oldVersion < 6) createLangIndexes(db)
+    }
+
+    /**
+     * Dipakai setiap cek kata saat segmentasi. Tanpa indeks gabungan, SQLite memilih indeks lang
+     * saja dan memindai seluruh bahasa aktif untuk setiap cek.
+     */
+    private fun createLangIndexes(db: SQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_dict_lang_term ON dict_entry(lang, term)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_dict_lang_reading ON dict_entry(lang, reading)")
     }
 
     /**

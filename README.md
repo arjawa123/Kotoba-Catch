@@ -32,7 +32,7 @@ Kotoba Catch is an Android app for learning Japanese while you read or watch. A 
   - **Video:** scan subtitles while a video plays, then tap a word to look it up.
 - **Share and clipboard input:** share text or an image to Kotoba Catch from any app, or analyze the text currently on your clipboard.
 - **On-device OCR** with Google ML Kit, including furigana and vertical text layout.
-- **Dictionary search** by kanji, kana, romaji, or meaning, with prefix matching and recent search history. Meanings are shown in Indonesian.
+- **Dictionary search** by kanji, kana, romaji, or meaning, with prefix matching and recent search history. Meanings can be shown in Indonesian or English, and both dictionaries can be installed at the same time.
 - **Review queue:** collect words, edit meanings, filter by source, and export the list to CSV.
 - **AnkiDroid integration:** send words as flashcards, with duplicate detection so the same word is not added twice.
 - **Text-to-speech** for word readings when a Japanese voice is installed.
@@ -63,7 +63,7 @@ Kotoba Catch is an Android app for learning Japanese while you read or watch. A 
 
 - Android 8.0 (API 26) or newer
 - Android Studio or [CodeAssist](https://github.com/tyronscott/CodeAssist) to build from source (any recent Android toolchain works)
-- The **JMdict** dictionary in Yomitan format (see [Setting up the dictionary](#setting-up-the-dictionary))
+- A **JMdict** dictionary in Indonesian or English (download it in the app or from Releases, see [Setting up the dictionary](#setting-up-the-dictionary))
 - Optional: [AnkiDroid](https://play.google.com/store/apps/details?id=com.ichi2.anki) for flashcard export
 - Optional: a Japanese text-to-speech voice for pronunciation
 
@@ -92,7 +92,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 The onboarding walks you through four steps:
 
 1. Choose your language and theme.
-2. Install the dictionary.
+2. Download a dictionary (Indonesian, English, or both).
 3. Connect AnkiDroid (optional, can be skipped).
 4. Learn the three capture modes.
 
@@ -100,20 +100,25 @@ After onboarding, open the **Capture** tab, grant the overlay and notification p
 
 ## Setting up the dictionary
 
-The dictionary files are attached to each [GitHub Release](../../releases) as `jmdict_id.zip` (Indonesian meanings) and `jmdict_en.zip` (English meanings). Download one and import it yourself:
+Kotoba Catch supports two JMdict dictionaries: one with **Indonesian** meanings and one with **English** meanings. You can install both. Only the active language is shown and searched, and you can switch at any time in onboarding or **Settings → Dictionary**.
 
-1. Obtain the JMdict data in **Yomitan** format (the `term_bank_*.json` files).
-2. Copy the folder to your phone. The app expects a folder named `jmdict`.
-3. Open **Settings → Dictionary**, pick the folder, and wait for the import and index build to finish. Import continues in the background.
+There are two ways to install a dictionary.
 
-The dictionary is stored in a local SQLite database. Re-import from the same settings screen if you update the data.
+**1. Download in the app (recommended).** In onboarding or **Settings → Dictionary**, tap **Download** for the language you want. The app downloads the file from the [v0.1.0 release](https://github.com/arjawa123/Kotoba-Catch/releases/download/v0.1.0/), extracts it, and imports it. Importing one language does not remove the other.
+
+**2. Manually.** Download `jmdict_id.zip` (Indonesian) or `jmdict_english.zip` (English) from the [Releases](../../releases) page and extract it. Copy the folder to your phone, then use **Pick folder** in **Settings → Dictionary**. The importer finds the `term_bank_*.json` files anywhere inside the folder, so both zip layouts work.
+
+The dictionary is stored in a local SQLite database. Import again from the same screen if you update the data.
 
 ## Connecting Anki
 
-1. Install AnkiDroid and create or choose a deck and note type.
-2. In **Settings → Anki**, grant access and select the deck and note type.
-3. Map the fields: kanji, reading, meaning, example sentence, and source.
-4. Send words from the Queue or the word popup. Words already sent are skipped.
+1. Install AnkiDroid.
+2. Add the Kotoba Catch deck template, using one of these options:
+   - Download [Kotoba.Catch.apkg](https://github.com/arjawa123/Kotoba-Catch/releases/download/v0.1.0/Kotoba.Catch.apkg) and open it with AnkiDroid.
+   - Or search for **Kotoba Catch** in AnkiDroid's shared decks and download it.
+3. In **Settings → Anki**, grant access and select the deck and note type.
+4. Map the fields: kanji, reading, meaning, example sentence, and source.
+5. Send words from the Queue or the word popup. Words already sent are skipped.
 
 ## Languages
 
@@ -122,9 +127,9 @@ The interface is available in:
 - **English**
 - **Indonesian**
 
-Choose **Auto** (default), **English**, or **Indonesian** in onboarding or in **Settings → Language**. Auto follows the device language: Indonesian if the device uses Indonesian, English otherwise.
+Choose **Auto** (default), **English**, or **Indonesian** in onboarding or in **Settings → Language**. Auto follows the device language.
 
-Dictionary meanings are currently Indonesian (from JMdict). An English gloss option is planned.
+Dictionary meanings can be shown in either language: **Indonesian** (JMdict Indonesian) or **English** (JMdict English). Choose the meaning language in onboarding or **Settings → Dictionary**. Searching by meaning uses the active language too, so an English word like *go* only finds results when the English dictionary is active.
 
 ## Permissions and privacy
 
@@ -169,7 +174,6 @@ app/src/main/java/id/kotobacatch/
 - [ ] Image preprocessing for low-contrast screens
 - [ ] Guides for OEM battery and overlay settings
 - [ ] Export log for troubleshooting
-- [ ] English gloss option for dictionary meanings
 - [ ] Optional sync
 
 ## Credits and license

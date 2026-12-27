@@ -12,14 +12,20 @@ class DictRepository(private val helper: KotobaDatabase) {
     /** Jumlah baris kamus untuk bahasa yang sedang aktif. */
     fun count(): Long = countFor(DictLang.active)
 
-    /** Cek cepat apakah teks ada sebagai kanji atau kana di kamus (untuk segmentasi). */
+    /**
+     * Cek cepat apakah teks ada sebagai kanji atau kana di kamus (untuk segmentasi).
+     * Dipanggil untuk setiap substring, jadi setiap cek harus memakai indeks (lang, term) atau (lang, reading).
+     * Jangan digabung dengan OR di satu query: planner SQLite lalu memindai seluruh bahasa aktif.
+     */
     fun hasEntry(text: String): Boolean {
+        val lang = DictLang.active
         val hira = JaText.toHiragana(text)
-        helper.readableDatabase.rawQuery(
-            "SELECT 1 FROM dict_entry WHERE lang = ? AND (term = ? OR reading = ?) LIMIT 1",
-            arrayOf(DictLang.active, text, hira)
-        ).use { return it.moveToFirst() }
+        return existsFor("SELECT 1 FROM dict_entry WHERE lang = ? AND term = ? LIMIT 1", lang, text) ||
+            existsFor("SELECT 1 FROM dict_entry WHERE lang = ? AND reading = ? LIMIT 1", lang, hira)
     }
+
+    private fun existsFor(sql: String, lang: String, value: String): Boolean =
+        helper.readableDatabase.rawQuery(sql, arrayOf(lang, value)).use { it.moveToFirst() }
 
     /**
      * Pencarian yang menerima tiga bentuk:
